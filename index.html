@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aroma Recipe Note</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:italic,wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --main-green: #76a08a; 
+            --dusty-pink: #d6a4a4; 
+            --soft-blue: #e8ecef; 
+            --text-color: #444;
+            --fav-color: #fffafb;
+        }
+
+        body { font-family: sans-serif; background-color: var(--soft-blue); margin: 0; padding: 10px; color: var(--text-color); transition: background-color 0.3s ease; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        
+        h1 { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1.8rem; color: var(--main-green); text-align: center; margin-bottom: 25px; letter-spacing: 1px; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; font-size: 0.75rem; margin-bottom: 6px; color: #888; }
+        
+        input, textarea { 
+            width: 100%; padding: 12px; border: 1.5px solid #f0f0f0; border-radius: 10px; 
+            box-sizing: border-box; font-size: 16px; outline: none; background: #fafafa;
+        }
+        textarea { height: 100px; resize: vertical; }
+        
+        .oil-input-area { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+        .counter-box { display: flex; border: 1.5px solid #f0f0f0; border-radius: 10px; overflow: hidden; background: #fff; }
+        .counter-btn { width: 35px; border: none; background: #fff; font-size: 1.2rem; color: var(--main-green); cursor: pointer; }
+        .counter-input { width: 40px; border: none; text-align: center; font-weight: bold; font-size: 1rem; padding: 0; background: white; }
+        .add-btn { background: var(--main-green); color: white; border: none; border-radius: 10px; padding: 0 15px; height: 43px; font-weight: bold; cursor: pointer; }
+
+        .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+        .chip { background: #f0f5f2; color: var(--main-green); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; border: 1px solid #e0ede6; }
+
+        .save-section { margin-top: 25px; text-align: center; }
+        .main-btn { width: 100%; padding: 16px; background: var(--main-green); border: none; border-radius: 12px; color: white; font-weight: bold; font-size: 1.1rem; cursor: pointer; }
+        .cancel-btn { background: #ccc; color: white; border: none; border-radius: 10px; padding: 8px; margin-top: 10px; width: 100%; display: none; cursor: pointer; }
+
+        .recipe-card { 
+            background: #fff; border-radius: 25px; padding: 25px; margin-top: 20px; position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid #f2f2f2; overflow: hidden;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .recipe-card.favorite { background: var(--fav-color); border-color: #fce4ec; }
+
+        .botanical-bg { position: absolute; z-index: 1; pointer-events: none; }
+        .bg-bottom { bottom: -5%; right: -5%; width: 220px; height: 220px; opacity: 0.25; }
+        .bg-top { top: -5%; right: 5%; width: 150px; height: 150px; opacity: 0.15; transform: rotate(-15deg); }
+
+        .card-content { position: relative; z-index: 2; }
+        .card-label { display: none; font-family: 'Playfair Display', serif; font-style: italic; text-align: center; color: var(--main-green); font-size: 0.8rem; letter-spacing: 2px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .recipe-title { font-size: 1.3rem; font-weight: bold; color: var(--main-green); margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .fav-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #ddd; padding: 0; }
+        .favorite .fav-btn { color: #e91e63; }
+
+        .select-wrap { position: absolute; top: 15px; left: 15px; z-index: 10; }
+        .select-check { width: 20px; height: 20px; cursor: pointer; accent-color: var(--main-green); }
+
+        .info-label { font-size: 0.7rem; color: #aaa; font-weight: bold; display: block; margin-bottom: 4px; }
+        .base-text { font-size: 0.95rem; margin-bottom: 15px; background: rgba(255,255,255,0.75); display: inline-block; padding: 2px 8px; border-radius: 5px; }
+        .oil-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 15px; margin-bottom: 15px; }
+        .oil-item { font-size: 0.9rem; color: #555; display: flex; align-items: center; gap: 6px; }
+        .flower-icon { color: var(--dusty-pink); font-size: 0.8rem; }
+        .memo-box { background: rgba(255,255,255,0.85); border-radius: 12px; padding: 12px; font-size: 0.85rem; color: #666; line-height: 1.6; border-left: 3px solid var(--dusty-pink); white-space: pre-wrap; }
+
+        .card-btns { display: flex; gap: 8px; margin-top: 20px; padding-top: 15px; border-top: 1px solid #fcfcfc; }
+        .action-btn { flex: 1; padding: 10px 5px; border-radius: 10px; border: 1.5px solid #eee; background: white; font-size: 0.8rem; color: #888; font-weight: bold; cursor: pointer; }
+        
+        .bottom-floating-btn {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #444; color: white; border: none; padding: 14px 28px; border-radius: 30px;
+            font-weight: bold; box-shadow: 0 8px 20px rgba(0,0,0,0.3); z-index: 200; cursor: pointer;
+            display: none; border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* 表示モード (Shot Mode) */
+        body.shot-mode { background-color: transparent !important; } /* 背景を実質透明に */
+        .shot-mode .container { max-width: 950px; background: transparent; box-shadow: none; padding: 0 0 100px 0; }
+        .shot-mode h1, .shot-mode .form-group, .shot-mode .save-section, 
+        .shot-mode .card-btns, .shot-mode .fav-btn, .shot-mode #counterDisp, .shot-mode .select-wrap { display: none !important; }
+        
+        .shot-mode #list { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; margin-top: 40px; }
+        .shot-mode .hide-card { display: none !important; }
+        
+        /* カードのデザインを際立たせる */
+        .shot-mode .recipe-card { 
+            margin-top: 0; width: 92%; max-width: 400px; 
+            border: 1px solid rgba(0,0,0,0.05); 
+            background: #fff; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.12); /* 浮遊感のある強い影 */
+        }
+        .shot-mode .card-label { display: block; }
+        .shot-mode .botanical-bg { opacity: 0.45; }
+
+        @media print {
+            body { background: white !important; padding: 0 !important; }
+            .container { max-width: 100% !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
+            #exitBtn, #multiShowBtn, .bottom-floating-btn { display: none !important; }
+            .shot-mode #list { margin-top: 0 !important; gap: 10px !important; }
+            .recipe-card { 
+                box-shadow: none !important; 
+                border: 1px solid var(--main-green) !important; 
+                page-break-inside: avoid;
+                margin-top: 10px !important;
+                width: 48% !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<button id="exitBtn" class="bottom-floating-btn" onclick="exitShotMode()">× 一覧に戻る</button>
+<button id="multiShowBtn" class="bottom-floating-btn" onclick="enterMultiMode()">選択したレシピを表示</button>
+
+<div class="container">
+    <h1 id="hTitle">Aroma Recipe Note</h1>
+    <input type="hidden" id="editId">
+
+    <div class="form-group">
+        <label>レシピ名</label>
+        <input type="text" id="rName" placeholder="例：おやすみブレンド">
+    </div>
+    
+    <div class="form-group">
+        <label>基材（ベース）</label>
+        <input type="text" id="rBase" placeholder="例：ホホバオイル 10ml">
+    </div>
+
+    <div class="form-group">
+        <label>精油（アロマ）</label>
+        <div class="oil-input-area">
+            <input type="text" id="oil" style="flex:2" placeholder="精油名">
+            <div class="counter-box">
+                <button type="button" class="counter-btn" onclick="step(-1)">−</button>
+                <input type="number" id="numInput" class="counter-input" value="1">
+                <button type="button" class="counter-btn" onclick="step(1)">+</button>
+            </div>
+            <button type="button" class="add-btn" onclick="add()">追加</button>
+        </div>
+        <div id="chips" class="chip-list"></div>
+    </div>
+    
+    <div class="form-group">
+        <label>メモ・使い方</label>
+        <textarea id="rMemo" placeholder="作り方や効能など"></textarea>
+    </div>
+    
+    <div class="save-section">
+        <button type="button" id="saveBtn" class="main-btn" onclick="save()">レシピを保存する</button>
+        <button type="button" id="cancelBtn" class="cancel-btn" onclick="reset()">キャンセル</button>
+        <div id="counterDisp" style="margin-top:10px; font-size:0.7rem; color:#bbb;"></div>
+    </div>
+
+    <div id="list"></div>
+</div>
+
+<script>
+    let oilList = [];
+
+    const flowerSVG = `
+    <svg class="botanical-bg bg-bottom" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#d6a4a4" stroke-width="3" fill="#d6a4a4" fill-opacity="0.4">
+            <ellipse cx="150" cy="100" rx="4" ry="7" transform="rotate(-15 150 100)"/><ellipse cx="155" cy="85" rx="4" ry="7" transform="rotate(-15 155 85)"/>
+            <ellipse cx="160" cy="70" rx="4" ry="7" transform="rotate(-15 160 70)"/><ellipse cx="145" cy="115" rx="4" ry="7" transform="rotate(-15 145 115)"/>
+        </g>
+        <path d="M140,180 Q145,150 160,60" fill="none" stroke="#76a08a" stroke-width="2" stroke-linecap="round"/>
+        <path d="M145,150 Q120,140 110,110 Q135,120 142,140" fill="#76a08a" fill-opacity="0.2" stroke="#76a08a" stroke-width="1"/>
+    </svg>`;
+
+    const leafSVG = `
+    <svg class="botanical-bg bg-top" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#76a08a" fill="#76a08a" fill-opacity="0.1" stroke-width="1.5">
+            <path d="M100,50 Q130,20 160,50 Q130,80 100,50" /><path d="M100,50 Q70,20 40,50 Q70,80 100,50" />
+        </g>
+    </svg>`;
+
+    window.onload = () => { load(); };
+
+    function step(v) {
+        const input = document.getElementById('numInput');
+        input.value = Math.max(1, (parseInt(input.value) || 1) + v);
+    }
+
+    function add() {
+        const oInput = document.getElementById('oil');
+        if(!oInput.value.trim()) return;
+        oilList.push(`${oInput.value.trim()} ${document.getElementById('numInput').value}滴`);
+        oInput.value = ""; document.getElementById('numInput').value = 1;
+        renderChips();
+    }
+
+    function renderChips() {
+        document.getElementById('chips').innerHTML = oilList.map((o, i) => `
+            <span class="chip" onclick="oilList.splice(${i},1);renderChips();">${o} ×</span>
+        `).join('');
+    }
+
+    function save() {
+        const name = document.getElementById('rName').value.trim();
+        if(!name || oilList.length === 0) { alert("名前と精油を入力してね♪"); return; }
+        const eid = document.getElementById('editId').value;
+        let data = JSON.parse(localStorage.getItem('aromaData')) || [];
+        const item = {
+            id: eid ? Number(eid) : Date.now(),
+            name,
+            base: document.getElementById('rBase').value,
+            memo: document.getElementById('rMemo').value,
+            oils: [...oilList],
+            isFav: eid ? (data.find(d => d.id === Number(eid))?.isFav || false) : false
+        };
+        if(eid) { 
+            const idx = data.findIndex(d => d.id === Number(eid)); 
+            if(idx !== -1) data[idx] = item; 
+        } else { data.unshift(item); }
+        localStorage.setItem('aromaData', JSON.stringify(data));
+        reset(); load();
+    }
+
+    function updateMultiBtn() {
+        const checked = document.querySelectorAll('.select-check:checked').length;
+        const btn = document.getElementById('multiShowBtn');
+        if(checked > 0) {
+            btn.style.display = 'block';
+            btn.innerText = `${checked}枚を同時に表示`;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function load() {
+        const listDiv = document.getElementById('list');
+        let data = JSON.parse(localStorage.getItem('aromaData')) || [];
+        document.getElementById('counterDisp').innerText = `現在 ${data.length} 件`;
+
+        data.sort((a, b) => (b.isFav ? 1 : 0) - (a.isFav ? 1 : 0));
+        listDiv.innerHTML = data.length ? '<div style="text-align:center; margin:10px 0; font-size:0.7rem; color:#aaa; letter-spacing:2px;">── ARCHIVE ──</div>' : '';
+        
+        data.forEach(d => {
+            const div = document.createElement('div');
+            div.className = `recipe-card ${d.isFav ? 'favorite' : ''}`;
+            div.id = 'recipe-' + d.id;
+            div.innerHTML = `
+                ${flowerSVG}${leafSVG}
+                <div class="select-wrap"><input type="checkbox" class="select-check" onchange="updateMultiBtn()"></div>
+                <div class="card-content">
+                    <div class="card-label">― Aroma Craft Recipe ―</div>
+                    <div class="recipe-title">${d.name}
+                        <button class="fav-btn" onclick="toggleFav(${d.id})">${d.isFav ? '♥' : '♡'}</button>
+                    </div>
+                    <span class="info-label">Base</span><div class="base-text">${d.base || 'なし'}</div>
+                    <span class="info-label">Oils</span>
+                    <div class="oil-grid">${d.oils.map(o => `<div class="oil-item"><span class="flower-icon">✾</span> ${o}</div>`).join('')}</div>
+                    ${d.memo ? `<div class="memo-box">${d.memo}</div>` : ''}
+                    <div class="card-btns">
+                        <button class="action-btn" style="border-color:var(--dusty-pink); color:var(--dusty-pink);" onclick="enterSingleMode(${d.id})">カード表示</button>
+                        <button class="action-btn" onclick="edit(${d.id})">編集</button>
+                        <button class="action-btn" style="color:#ef9a9a;" onclick="del(${d.id})">削除</button>
+                    </div>
+                </div>`;
+            listDiv.appendChild(div);
+        });
+        updateMultiBtn();
+    }
+
+    function enterSingleMode(id) {
+        document.body.classList.add('shot-mode');
+        document.getElementById('exitBtn').style.display = 'block';
+        document.getElementById('multiShowBtn').style.display = 'none';
+        
+        document.querySelectorAll('.recipe-card').forEach(card => {
+            if (card.id !== 'recipe-' + id) {
+                card.classList.add('hide-card');
+            }
+        });
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function enterMultiMode() {
+        const checkedIds = Array.from(document.querySelectorAll('.select-check:checked'))
+                                .map(cb => cb.closest('.recipe-card').id);
+        
+        document.body.classList.add('shot-mode');
+        document.getElementById('exitBtn').style.display = 'block';
+        document.getElementById('multiShowBtn').style.display = 'none';
+        
+        document.querySelectorAll('.recipe-card').forEach(card => {
+            if (!checkedIds.includes(card.id)) {
+                card.classList.add('hide-card');
+            }
+        });
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function exitShotMode() {
+        document.body.classList.remove('shot-mode');
+        document.getElementById('exitBtn').style.display = 'none';
+        document.querySelectorAll('.recipe-card').forEach(card => {
+            card.classList.remove('hide-card');
+        });
+        load();
+    }
+
+    function toggleFav(id) {
+        let data = JSON.parse(localStorage.getItem('aromaData')) || [];
+        const idx = data.findIndex(d => d.id === id);
+        if(idx !== -1) { 
+            data[idx].isFav = !data[idx].isFav; 
+            localStorage.setItem('aromaData', JSON.stringify(data)); 
+            load(); 
+        }
+    }
+
+    function del(id) {
+        if(confirm("削除しますか？")) {
+            let data = JSON.parse(localStorage.getItem('aromaData')) || [];
+            localStorage.setItem('aromaData', JSON.stringify(data.filter(d => d.id !== id)));
+            load();
+        }
+    }
+
+    function edit(id) {
+        const d = (JSON.parse(localStorage.getItem('aromaData')) || []).find(x => x.id === id);
+        if(!d) return;
+        document.getElementById('editId').value = d.id;
+        document.getElementById('rName').value = d.name;
+        document.getElementById('rBase').value = d.base;
+        document.getElementById('rMemo').value = d.memo;
+        oilList = [...d.oils]; renderChips();
+        document.getElementById('hTitle').innerText = "レシピを編集中...";
+        document.getElementById('cancelBtn').style.display = "block";
+        window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function reset() {
+        document.getElementById('editId').value = ""; document.getElementById('rName').value = "";
+        document.getElementById('rBase').value = ""; document.getElementById('rMemo').value = "";
+        oilList = []; renderChips();
+        document.getElementById('hTitle').innerText = "Aroma Recipe Note";
+        document.getElementById('cancelBtn').style.display = "none";
+    }
+</script>
+</body>
+</html>
