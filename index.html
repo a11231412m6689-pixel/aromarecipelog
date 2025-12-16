@@ -28,6 +28,29 @@
         }
         textarea { height: 100px; resize: vertical; }
         
+        /* --- デザイン選択用CSS --- */
+        .design-selector { display: flex; gap: 10px; flex-wrap: wrap; }
+        .design-option { 
+            flex-grow: 1; max-width: 150px; text-align: center; 
+            padding: 10px; border: 2px solid transparent; border-radius: 10px; 
+            cursor: pointer; transition: all 0.2s;
+            position: relative; overflow: hidden;
+            background-color: #f7f7f7;
+            /* タップしやすいように最小幅を指定 */
+            min-width: 30%; 
+        }
+        .design-option.selected { border-color: var(--main-green); background-color: #eaf1ed; }
+        .design-option:hover { background-color: #e5e5e5; }
+
+        .design-preview { width: 100%; height: 50px; border-radius: 8px; margin-bottom: 5px; position: relative; }
+        .design-label { font-size: 0.8rem; font-weight: bold; color: #666; }
+        
+        .design-preview .botanical-bg { opacity: 0.8; width: 100%; height: 100%; top: auto; right: auto; transform: none; }
+        .design-preview .bg-pink-1 { width: 40px; height: 40px; top: 10px; left: 10px; }
+        .design-preview .bg-pink-2 { width: 30px; height: 30px; bottom: 5px; right: 5px; }
+        .design-preview .bg-yellow { width: 60px; height: 60px; top: 0; left: 0; }
+        /* -------------------------- */
+
         .oil-input-area { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
         .counter-box { display: flex; border: 1.5px solid #f0f0f0; border-radius: 10px; overflow: hidden; background: #fff; }
         .counter-btn { width: 35px; border: none; background: #fff; font-size: 1.2rem; color: var(--main-green); cursor: pointer; }
@@ -49,6 +72,7 @@
         .recipe-card.favorite { background: var(--fav-color); border-color: #fce4ec; }
 
         .botanical-bg { position: absolute; z-index: 1; pointer-events: none; }
+        /* Standard Design Base styles */
         .bg-bottom { bottom: -5%; right: -5%; width: 220px; height: 220px; opacity: 0.25; }
         .bg-top { top: -5%; right: 5%; width: 150px; height: 150px; opacity: 0.15; transform: rotate(-15deg); }
 
@@ -56,10 +80,18 @@
         .card-label { display: none; font-family: 'Playfair Display', serif; font-style: italic; text-align: center; color: var(--main-green); font-size: 0.8rem; letter-spacing: 2px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
         .recipe-title { font-size: 1.3rem; font-weight: bold; color: var(--main-green); margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
         
-        .fav-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #ddd; padding: 0; }
+        .fav-btn { 
+            background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #ddd; padding: 0;
+            position: absolute; top: 10px; right: 15px; z-index: 15; 
+        }
         .favorite .fav-btn { color: #e91e63; }
 
-        .select-wrap { position: absolute; top: 15px; left: 15px; z-index: 10; }
+        .select-wrap { 
+            position: absolute; 
+            top: 40px; 
+            right: 15px; 
+            z-index: 10; 
+        } 
         .select-check { width: 20px; height: 20px; cursor: pointer; accent-color: var(--main-green); }
 
         .info-label { font-size: 0.7rem; color: #aaa; font-weight: bold; display: block; margin-bottom: 4px; }
@@ -80,7 +112,7 @@
         }
 
         /* 表示モード (Shot Mode) */
-        body.shot-mode { background-color: transparent !important; } /* 背景を実質透明に */
+        body.shot-mode { background-color: transparent !important; }
         .shot-mode .container { max-width: 950px; background: transparent; box-shadow: none; padding: 0 0 100px 0; }
         .shot-mode h1, .shot-mode .form-group, .shot-mode .save-section, 
         .shot-mode .card-btns, .shot-mode .fav-btn, .shot-mode #counterDisp, .shot-mode .select-wrap { display: none !important; }
@@ -88,12 +120,11 @@
         .shot-mode #list { display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; margin-top: 40px; }
         .shot-mode .hide-card { display: none !important; }
         
-        /* カードのデザインを際立たせる */
         .shot-mode .recipe-card { 
             margin-top: 0; width: 92%; max-width: 400px; 
             border: 1px solid rgba(0,0,0,0.05); 
             background: #fff; 
-            box-shadow: 0 20px 50px rgba(0,0,0,0.12); /* 浮遊感のある強い影 */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.12);
         }
         .shot-mode .card-label { display: block; }
         .shot-mode .botanical-bg { opacity: 0.45; }
@@ -121,6 +152,12 @@
 <div class="container">
     <h1 id="hTitle">Aroma Recipe Note</h1>
     <input type="hidden" id="editId">
+
+    <div class="form-group">
+        <label>デザイン選択</label>
+        <div class="design-selector" id="designSelector">
+            </div>
+    </div>
 
     <div class="form-group">
         <label>レシピ名</label>
@@ -162,25 +199,86 @@
 
 <script>
     let oilList = [];
+    let selectedDesign = 'standard'; // 初期デザイン
 
-    const flowerSVG = `
-    <svg class="botanical-bg bg-bottom" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-        <g stroke="#d6a4a4" stroke-width="3" fill="#d6a4a4" fill-opacity="0.4">
-            <ellipse cx="150" cy="100" rx="4" ry="7" transform="rotate(-15 150 100)"/><ellipse cx="155" cy="85" rx="4" ry="7" transform="rotate(-15 155 85)"/>
-            <ellipse cx="160" cy="70" rx="4" ry="7" transform="rotate(-15 160 70)"/><ellipse cx="145" cy="115" rx="4" ry="7" transform="rotate(-15 145 115)"/>
-        </g>
-        <path d="M140,180 Q145,150 160,60" fill="none" stroke="#76a08a" stroke-width="2" stroke-linecap="round"/>
-        <path d="M145,150 Q120,140 110,110 Q135,120 142,140" fill="#76a08a" fill-opacity="0.2" stroke="#76a08a" stroke-width="1"/>
-    </svg>`;
+    // ----------------------------------------------------
+    // 🎨 デザインパターン定義
+    // ----------------------------------------------------
 
-    const leafSVG = `
-    <svg class="botanical-bg bg-top" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-        <g stroke="#76a08a" fill="#76a08a" fill-opacity="0.1" stroke-width="1.5">
-            <path d="M100,50 Q130,20 160,50 Q130,80 100,50" /><path d="M100,50 Q70,20 40,50 Q70,80 100,50" />
-        </g>
-    </svg>`;
+    const designPatterns = {
+        standard: {
+            label: 'Standard (緑・ピンク)',
+            svg: `
+            <svg class="botanical-bg bg-bottom" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                <g stroke="#d6a4a4" stroke-width="3" fill="#d6a4a4" fill-opacity="0.4">
+                    <ellipse cx="150" cy="100" rx="4" ry="7" transform="rotate(-15 150 100)"/><ellipse cx="155" cy="85" rx="4" ry="7" transform="rotate(-15 155 85)"/>
+                    <ellipse cx="160" cy="70" rx="4" ry="7" transform="rotate(-15 160 70)"/><ellipse cx="145" cy="115" rx="4" ry="7" transform="rotate(-15 145 115)"/>
+                </g>
+                <path d="M140,180 Q145,150 160,60" fill="none" stroke="#76a08a" stroke-width="2" stroke-linecap="round"/>
+                <path d="M145,150 Q120,140 110,110 Q135,120 142,140" fill="#76a08a" fill-opacity="0.2" stroke="#76a08a" stroke-width="1"/>
+            </svg>
+            <svg class="botanical-bg bg-top" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                <g stroke="#76a08a" fill="#76a08a" fill-opacity="0.1" stroke-width="1.5">
+                    <path d="M100,50 Q130,20 160,50 Q130,80 100,50" /><path d="M100,50 Q70,20 40,50 Q70,80 100,50" />
+                </g>
+            </svg>`
+        },
+        pink: {
+            label: 'Pink Ribbon (リボン)',
+            svg: `
+            <svg class="botanical-bg bg-pink-1" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="opacity:0.6;">
+                <defs><linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#f8a4a4;stop-opacity:1"/><stop offset="100%" style="stop-color:#d6a4a4;stop-opacity:1"/></linearGradient></defs>
+                <path d="M10,40 Q50,0 90,40 L50,60 Z" fill="url(#ribbonGrad)" opacity="0.7"/><path d="M10,40 Q50,80 90,40 Q50,55 10,40 Z" fill="#d6a4a4" opacity="0.4"/>
+            </svg>
+            <svg class="botanical-bg bg-pink-2" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="opacity:0.4; transform: scale(0.6) rotate(30deg);">
+                <path d="M10,40 Q50,0 90,40 L50,60 Z" fill="#f8a4a4" opacity="0.7"/><path d="M10,40 Q50,80 90,40 Q50,55 10,40 Z" fill="#d6a4a4" opacity="0.4"/>
+            </svg>`
+        },
+        yellow: {
+            label: 'Yellow Flower (お花)',
+            svg: `
+            <svg class="botanical-bg bg-yellow" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="opacity:0.3; transform: scale(1.5);">
+                <circle cx="100" cy="100" r="15" fill="#ffd700" opacity="0.8"/>
+                <g fill="#ffeb3b" opacity="0.6">
+                    <ellipse cx="100" cy="70" rx="10" ry="25" transform="rotate(0 100 100)"/><ellipse cx="100" cy="70" rx="10" ry="25" transform="rotate(45 100 100)"/>
+                    <ellipse cx="100" cy="70" rx="10" ry="25" transform="rotate(90 100 100)"/><ellipse cx="100" cy="70" rx="10" ry="25" transform="rotate(135 100 100)"/>
+                </g>
+                <path d="M100,100 L115,160 Q100,180 85,160 Z" fill="#76a08a" opacity="0.4"/>
+            </svg>`
+        }
+    };
+    
+    // ----------------------------------------------------
+    // 🛠️ 関数
+    // ----------------------------------------------------
 
-    window.onload = () => { load(); };
+    window.onload = () => { 
+        renderDesignSelector(); // まずセレクターをDOMに描画
+        load(); 
+        reset(); // その後、resetで初期デザインを選択状態にする
+    };
+
+    function renderDesignSelector() {
+        const selectorDiv = document.getElementById('designSelector');
+        selectorDiv.innerHTML = Object.keys(designPatterns).map(key => `
+            <div class="design-option" data-design="${key}" onclick="selectDesign('${key}')">
+                <div class="design-preview">${designPatterns[key].svg}</div>
+                <div class="design-label">${designPatterns[key].label}</div>
+            </div>
+        `).join('');
+    }
+
+    function selectDesign(key) {
+        selectedDesign = key;
+        document.querySelectorAll('.design-option').forEach(el => {
+            el.classList.remove('selected');
+        });
+        // 選択された要素に 'selected' クラスを付与
+        const selectedEl = document.querySelector(`.design-option[data-design="${key}"]`);
+        if (selectedEl) {
+            selectedEl.classList.add('selected');
+        }
+    }
 
     function step(v) {
         const input = document.getElementById('numInput');
@@ -206,18 +304,22 @@
         if(!name || oilList.length === 0) { alert("名前と精油を入力してね♪"); return; }
         const eid = document.getElementById('editId').value;
         let data = JSON.parse(localStorage.getItem('aromaData')) || [];
+        
         const item = {
             id: eid ? Number(eid) : Date.now(),
             name,
             base: document.getElementById('rBase').value,
             memo: document.getElementById('rMemo').value,
             oils: [...oilList],
-            isFav: eid ? (data.find(d => d.id === Number(eid))?.isFav || false) : false
+            isFav: eid ? (data.find(d => d.id === Number(eid))?.isFav || false) : false,
+            design: selectedDesign || 'standard' // デザインを保存
         };
+        
         if(eid) { 
             const idx = data.findIndex(d => d.id === Number(eid)); 
             if(idx !== -1) data[idx] = item; 
         } else { data.unshift(item); }
+        
         localStorage.setItem('aromaData', JSON.stringify(data));
         reset(); load();
     }
@@ -242,11 +344,14 @@
         listDiv.innerHTML = data.length ? '<div style="text-align:center; margin:10px 0; font-size:0.7rem; color:#aaa; letter-spacing:2px;">── ARCHIVE ──</div>' : '';
         
         data.forEach(d => {
+            const currentDesign = d.design || 'standard';
+            const svgContent = designPatterns[currentDesign] ? designPatterns[currentDesign].svg : designPatterns['standard'].svg;
+
             const div = document.createElement('div');
-            div.className = `recipe-card ${d.isFav ? 'favorite' : ''}`;
+            div.className = `recipe-card ${d.isFav ? 'favorite' : ''} design-${currentDesign}`;
             div.id = 'recipe-' + d.id;
             div.innerHTML = `
-                ${flowerSVG}${leafSVG}
+                ${svgContent}
                 <div class="select-wrap"><input type="checkbox" class="select-check" onchange="updateMultiBtn()"></div>
                 <div class="card-content">
                     <div class="card-label">― Aroma Craft Recipe ―</div>
@@ -267,6 +372,34 @@
         });
         updateMultiBtn();
     }
+
+    function edit(id) {
+        const d = (JSON.parse(localStorage.getItem('aromaData')) || []).find(x => x.id === id);
+        if(!d) return;
+        document.getElementById('editId').value = d.id;
+        document.getElementById('rName').value = d.name;
+        document.getElementById('rBase').value = d.base;
+        document.getElementById('rMemo').value = d.memo;
+        oilList = [...d.oils]; renderChips();
+        
+        // 編集対象のデザインを選択状態にする
+        selectDesign(d.design || 'standard');
+
+        document.getElementById('hTitle').innerText = "レシピを編集中...";
+        document.getElementById('cancelBtn').style.display = "block";
+        window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function reset() {
+        document.getElementById('editId').value = ""; document.getElementById('rName').value = "";
+        document.getElementById('rBase').value = ""; document.getElementById('rMemo').value = "";
+        oilList = []; renderChips();
+        selectDesign('standard'); // フォームリセット時もデザインを'standard'に戻す
+        document.getElementById('hTitle').innerText = "Aroma Recipe Note";
+        document.getElementById('cancelBtn').style.display = "none";
+    }
+    
+    // --- その他の関数（変更なし） ---
 
     function enterSingleMode(id) {
         document.body.classList.add('shot-mode');
@@ -322,27 +455,6 @@
             localStorage.setItem('aromaData', JSON.stringify(data.filter(d => d.id !== id)));
             load();
         }
-    }
-
-    function edit(id) {
-        const d = (JSON.parse(localStorage.getItem('aromaData')) || []).find(x => x.id === id);
-        if(!d) return;
-        document.getElementById('editId').value = d.id;
-        document.getElementById('rName').value = d.name;
-        document.getElementById('rBase').value = d.base;
-        document.getElementById('rMemo').value = d.memo;
-        oilList = [...d.oils]; renderChips();
-        document.getElementById('hTitle').innerText = "レシピを編集中...";
-        document.getElementById('cancelBtn').style.display = "block";
-        window.scrollTo({top:0, behavior:'smooth'});
-    }
-
-    function reset() {
-        document.getElementById('editId').value = ""; document.getElementById('rName').value = "";
-        document.getElementById('rBase').value = ""; document.getElementById('rMemo').value = "";
-        oilList = []; renderChips();
-        document.getElementById('hTitle').innerText = "Aroma Recipe Note";
-        document.getElementById('cancelBtn').style.display = "none";
     }
 </script>
 </body>
